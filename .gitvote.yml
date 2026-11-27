@@ -1,0 +1,285 @@
+# GitVote configuration file
+#
+# GitVote will look for it in the following locations (in order of precedence):
+#
+#   - At the root of the repository where the vote was created
+#   - At the root of the .github repository, for organization wide configuration
+#
+
+# Audit (optional)
+#
+# The audit page lists all the votes recorded for the repository. It can be
+# useful to provide transparency on the voting history of a repository. By
+# default, the audit page is disabled. To enable it, the audit section must be
+# included in the configuration file, with the `enabled` field set to true.
+#
+# Please note that this page is publicly accessible, so anyone will be able
+# to see all votes recorded for the repository.
+#
+# Once you have enabled it, the audit page will be available at:
+#
+#   https://gitvote.com/audit/OWNER/REPO
+#
+# (it can take up to 15 minutes for the audit page to be available after
+# enabling it)
+#
+# audit:
+#   enabled: true
+#
+audit:
+  enabled: false
+
+# Automation (optional)
+#
+# Create votes automatically on PRs when any of the files affected by the PR
+# match any of the patterns provided. Patterns must follow the gitignore
+# format (https://git-scm.com/docs/gitignore#_pattern_format), so a pattern
+# that matches a directory (i.e. docs/) matches all the files below it too.
+#
+# Each automation rule must include a list of patterns and the profile to use
+# when creating the vote. This allows creating votes automatically using the
+# desired configuration based on the patterns matched. Rules are processed in
+# the order provided, and the first match wins.
+#
+# Please note that only repository collaborators can create votes, and this
+# also applies to automatic votes. The vote is created on behalf of the user
+# who opens the PR, so when that user is not a collaborator no vote is created
+# and GitVote posts a comment saying so. In that case, a collaborator can start
+# the vote by calling the /vote command.
+#
+# automation:
+#   enabled: true
+#   rules:
+#     - patterns:
+#         - "README.md"
+#         - "*.txt"
+#       profile: default
+#
+automation:
+  enabled: false
+  rules:
+    - patterns: []
+      profile: profile1
+
+# Configuration profiles (required)
+#
+# A configuration profile defines some properties of a vote, like its duration,
+# the pass threshold or the users who have a binding vote. It's possible to
+# define multiple configuration profiles, each with a different set of settings.
+#
+profiles:
+  # Default configuration profile
+  #
+  # This profile will be used with votes created with the /vote command
+  default:
+    # Voting duration (required)
+    #
+    # How long the vote will be open
+    #
+    # A duration is a number followed by a unit, with or without a space between
+    # them (i.e. 5m, 21d or 2 days). Several of them can be combined, as in
+    # 1hour 30mins. All the options that take a period of time use this format.
+    #
+    # Units supported:
+    #
+    #   seconds | second | secs | sec | s
+    #   minutes | minute | mins | min | m
+    #   hours   | hour   | hrs  | hr  | h
+    #   days    | day    | d
+    #   weeks   | week   | w
+    #   months  | month  | M
+    #   years   | year   | y
+    #
+    # Units are case sensitive, so M means months whereas m means minutes. Months
+    # and years have a fixed length of 30.44 and 365.25 days respectively.
+    #
+    # It must be at least 1 second, and it cannot be greater than 36500 days. Any
+    # other duration is rejected as an invalid configuration when creating the vote.
+    #
+    duration: 5m
+
+    # Pass threshold (required)
+    #
+    # Percentage of votes in favor required to pass the vote
+    #
+    # The percentage is calculated based on the number of votes in favor and the
+    # pass threshold base, which is the number of allowed voters by default (see
+    # the pass_threshold_base and allowed_voters fields below for more details).
+    # It must be greater than 0 and not greater than 100.
+    pass_threshold: 50
+
+    # Pass threshold base (optional)
+    #
+    # Number the in favor and against percentages are calculated over, which is
+    # also used to decide if the vote passes. Only binding votes are counted.
+    #
+    #   - allowed_voters (default): all users with binding votes, so users who
+    #     do not vote count towards the percentage calculation too.
+    #
+    #   - votes_cast: binding votes cast (in favor, against and abstain).
+    #     Abstentions are included in the percentage calculation by default.
+    #     When `exclude_abstentions` is set to true, only votes in favor and
+    #     against are included. Abstentions are still displayed and recorded
+    #     as binding votes, though.
+    #
+    # If no votes are counted, the vote does not pass. Please note that there is
+    # no minimum participation required when using votes_cast, so a low turnout
+    # can decide a vote.
+    #
+    # Each profile sets this option independently (the value set in the default
+    # profile is not inherited by other profiles).
+    #
+    # pass_threshold_base: allowed_voters
+    #
+    # pass_threshold_base:
+    #   votes_cast: {}
+    #
+    # pass_threshold_base:
+    #   votes_cast:
+    #     exclude_abstentions: true
+    #
+    # More votes in favor than against
+    #
+    # To require more votes in favor than against (ignoring abstentions and users
+    # who do not vote), use votes_cast excluding abstentions with a pass
+    # threshold of 50.01. A tie does not pass with 50.01, but it would pass with
+    # 50. This is exact for up to 2,499 votes against. Comments will display
+    # `50.01%` as the passing threshold.
+    #
+    # pass_threshold: 50.01
+    # pass_threshold_base:
+    #   votes_cast:
+    #     exclude_abstentions: true
+    #
+    pass_threshold_base: allowed_voters
+
+    # Allowed voters (optional)
+    #
+    # List of GitHub teams and users who have binding votes
+    #
+    # If no teams or users are provided, all repository collaborators will be
+    # allowed to vote. For organization-owned repositories, the list of
+    # collaborators includes outside collaborators, organization members that
+    # are direct collaborators, organization members with access through team
+    # memberships, organization members with access through default organization
+    # permissions, and organization owners.
+    #
+    # By default, teams' members with the maintainer role are allowed to vote
+    # as well. By using the `exclude_team_maintainers` option, it's possible to
+    # modify this behavior so that only teams' members with the member role are
+    # considered allowed voters. Please note that this option only applies to
+    # the teams explicitly listed in `allowed_voters/teams`.
+    #
+    # Teams names must be provided without the organization prefix. Users are
+    # matched case-insensitively, as GitHub usernames are.
+    #
+    # allowed_voters:
+    #   teams:
+    #     - team1
+    #   users:
+    #     - cynthia-sg
+    #     - tegioz
+    #   exclude_team_maintainers: false
+    #
+    allowed_voters:
+      teams: []
+      users: []
+
+    # Periodic status check
+    # 
+    # GitVote allows checking the status of a vote in progress manually by
+    # calling the /check-vote command. The periodic status check option makes
+    # it possible to automate the execution of status checks periodically. The
+    # vote status will be published to the corresponding issue or pull request,
+    # the same way as if the /check-vote command would have been called
+    # manually.
+    #
+    # When this option is enabled, while the vote is open, a status check will
+    # be run automatically using the frequency configured. Please note that the
+    # hard limit of one status check per day still applies, so if the command
+    # has been called manually the automatic periodic run may be delayed.
+    # Automatic status checks won't be run if the vote will be closed within
+    # the next hour.
+    #
+    # The value uses the same format as the duration. It must be at least 1 day
+    # and at most 36500 days. Any other value is rejected as an invalid
+    # configuration when creating the vote.
+    #
+    # As an example, using a value of "5 days" would mean that 5 days after the
+    # vote was created, and every 5 days after that, an automatic status check
+    # will be run.
+    #
+    # periodic_status_check: "5 days"
+    #
+    periodic_status_check: null
+
+    # Close on passing
+    # 
+    # By default, votes remain open for the configured duration. Sometimes,
+    # specially on votes that stay open for a long time, it may be preferable
+    # to close a vote automatically once the passing threshold has been met.
+    # The close on passing feature makes this possible. Open votes where this
+    # feature has been enabled will be checked once daily and, if GitVote
+    # detects that the vote has passed, it will automatically close it.
+    #
+    # Whatever the pass_threshold_base is set to, a vote is only closed early
+    # once the pass threshold is met over all allowed voters, so that votes from
+    # the users who have not voted yet cannot make it fail. When using
+    # votes_cast, this means that a vote that is currently passing may stay open
+    # until its duration ends.
+    # 
+    # close_on_passing: true
+    #
+    close_on_passing: false
+
+    # Close on passing minimum wait
+    # 
+    # When the close on passing feature is activated, voting will conclude once
+    # the pass threshold is met. However, there may be instances where it is
+    # preferable to implement a minimum wait time, even if the vote would
+    # already pass. This allows participants sufficient opportunity to engage
+    # and reflect before the vote is automatically finalized.
+    #
+    # The value uses the same format as the duration. It must be at least 1
+    # second and at most 36500 days. Any other value is rejected as an invalid
+    # configuration when creating the vote. As votes are checked once daily, a
+    # vote that passes is closed in the first check after the minimum wait.
+    #
+    # close_on_passing_min_wait: "1 week"
+    #
+    close_on_passing_min_wait: null
+
+    # Announcements
+    #
+    # GitVote can announce the results of a vote when it is closed on GitHub
+    # discussions. This feature won't be enabled if this configuration section
+    # is not provided. The slug of the category where the announcement will be
+    # posted to must be specified (i.e. announcements).
+    #
+    # announcements:
+    #   discussions:
+    #     category: announcements
+    #
+    announcements:
+      discussions:
+        category: announcements
+
+  # Additional configuration profiles
+  #
+  # In addition to the default configuration profile, it is possible to add more
+  # to easily create votes with different settings. To create a vote that uses a
+  # different profile you can use the command /vote-PROFILE. In the case below,
+  # the command would be /vote-profile1
+  #
+  # Profile names can contain letters, digits, hyphens and underscores.
+  #
+  # Please note that each profile must contain all required fields. The default
+  # profile is used when using the /vote command, but its values are not used as
+  # default values when they are not provided on other profiles.
+  #
+  profile1:
+    duration: 1m
+    pass_threshold: 75
+    allowed_voters:
+      teams:
+        - team1
